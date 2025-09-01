@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../providers/portfolio_provider.dart';
-import '../providers/watchlist_provider.dart';
 import 'portfolio_screen.dart';
 import 'watchlist_screen.dart';
 import 'news_screen.dart';

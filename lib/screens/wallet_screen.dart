@@ -172,7 +172,7 @@ class _WalletScreenState extends State<WalletScreen>
 
       // Add money transactions
       for (var doc in futures[0].docs) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         transactions.add(WalletTransaction(
           id: doc.id,
           type: TransactionType.deposit,
@@ -184,7 +184,7 @@ class _WalletScreenState extends State<WalletScreen>
 
       // Buy transactions
       for (var doc in futures[1].docs) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         transactions.add(WalletTransaction(
           id: doc.id,
           type: TransactionType.withdrawal,
@@ -196,7 +196,7 @@ class _WalletScreenState extends State<WalletScreen>
 
       // Sell transactions
       for (var doc in futures[2].docs) {
-        final data = doc.data() as Map<String, dynamic>;
+        final data = doc.data();
         transactions.add(WalletTransaction(
           id: doc.id,
           type: TransactionType.deposit,

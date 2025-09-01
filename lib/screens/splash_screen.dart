@@ -23,7 +23,6 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
   late Animation<double> _textSlideAnimation;
   late Animation<double> _candlestickAnimation;
   late Animation<double> _tickerAnimation;
-  late Animation<double> _goldShimmerAnimation;
 
   bool _isDisposed = false;
   bool _isInitialized = false;
@@ -119,13 +118,6 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
       curve: Curves.linear,
     ));
 
-    _goldShimmerAnimation = Tween<double>(
-      begin: -1.0,
-      end: 2.0,
-    ).animate(CurvedAnimation(
-      parent: _masterController,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeInOut),
-    ));
   }
 
   void _startAnimationSequence() async {

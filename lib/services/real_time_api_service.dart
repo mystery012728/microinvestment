@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import '../models/news_article.dart';
 
 class RealTimeApiService {
-  // Multiple Finnhub API keys for rotation (same as api_service.dart)
   static const List<String> _finnhubApiKeys = [
     'd1lag6pr01qt4thevlugd1lag6pr01qt4thevlv0',
     'd1j0r5pr01qhbuvspkpgd1j0r5pr01qhbuvspkq0',
@@ -508,7 +507,6 @@ class RealTimeApiService {
 
   // Enhanced mock data with more realistic price movements
   static double _getMockPrice(String symbol) {
-    final random = Random();
     final now = DateTime.now();
     final seed = symbol.hashCode + now.hour + now.minute ~/ 5;
     final seededRandom = Random(seed);

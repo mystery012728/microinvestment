@@ -64,7 +64,8 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
     }
   }
 
-  Future<void> _fetchPricesForResults(List<Map<String, dynamic>> results) async {
+  Future<void> _fetchPricesForResults(
+      List<Map<String, dynamic>> results) async {
     final symbols = results.map((asset) => asset['symbol'] as String).toList();
     try {
       final prices = await RealTimeApiService.getMultipleAssetPrices(symbols);
@@ -82,13 +83,15 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
       _error = null;
     });
     try {
-      final watchlistProvider = Provider.of<WatchlistProvider>(context, listen: false);
+      final watchlistProvider =
+          Provider.of<WatchlistProvider>(context, listen: false);
       // Get current price
       double currentPrice = _cachedPrices[asset['symbol']] ?? 0.0;
       if (currentPrice == 0.0) {
         // Fetch price if not cached
         final symbol = asset['symbol'] as String;
-        if (asset['type'] == 'crypto') { // Re-added crypto price fetching
+        if (asset['type'] == 'crypto') {
+          // Re-added crypto price fetching
           currentPrice = await RealTimeApiService.getCryptoPrice(symbol);
         } else if (asset['market'] == 'NSE' || asset['market'] == 'BSE') {
           currentPrice = await RealTimeApiService.getIndianStockPrice(symbol);
@@ -142,9 +145,9 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
         Text(
           'Popular Assets',
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-          ),
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              ),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -157,7 +160,8 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                 _searchController.text = suggestion['symbol']!;
                 _searchAssets(suggestion['symbol']!);
               },
-              backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+              backgroundColor:
+                  Theme.of(context).colorScheme.primary.withOpacity(0.1),
               labelStyle: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.bold,
@@ -219,7 +223,8 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: _getAssetColor(asset['type']).withOpacity(0.2),
                     borderRadius: BorderRadius.circular(4),
@@ -238,7 +243,10 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                   asset['market'] as String,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.6),
                   ),
                 ),
               ],
@@ -247,15 +255,15 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
         ),
         trailing: _isLoading
             ? const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        )
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
             : IconButton(
-          icon: const Icon(Icons.add_circle_outline),
-          onPressed: () => _addToWatchlist(asset),
-          color: Theme.of(context).colorScheme.primary,
-        ),
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: () => _addToWatchlist(asset),
+                color: Theme.of(context).colorScheme.primary,
+              ),
       ),
     );
   }
@@ -328,15 +336,24 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                           children: [
                             Text(
                               'Add to Watchlist',
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                             ),
                             Text(
                               'Track your favorite assets',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withOpacity(0.7),
+                                  ),
                             ),
                           ],
                         ),
@@ -345,7 +362,8 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.close),
                         style: IconButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.surface,
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surface,
                         ),
                       ),
                     ],
@@ -355,17 +373,19 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                   TextFormField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Search assets (e.g., AAPL, Bitcoin, SPY)', // Re-added crypto hint
+                      hintText:
+                          'Search assets (e.g., AAPL, Bitcoin, SPY)', // Re-added crypto hint
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: _isSearching
                           ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: Padding(
-                          padding: EdgeInsets.all(12),
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
+                              width: 20,
+                              height: 20,
+                              child: Padding(
+                                padding: EdgeInsets.all(12),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            )
                           : null,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -403,13 +423,19 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                                 _searchAssets(_searchController.text);
                               }
                             },
-                            backgroundColor: Theme.of(context).colorScheme.surface,
-                            selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                            backgroundColor:
+                                Theme.of(context).colorScheme.surface,
+                            selectedColor: Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withOpacity(0.2),
                             labelStyle: TextStyle(
                               color: isSelected
                                   ? Theme.of(context).colorScheme.primary
                                   : Theme.of(context).colorScheme.onSurface,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                             ),
                           ),
                         );
@@ -432,10 +458,16 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                         padding: const EdgeInsets.all(12),
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.error.withOpacity(0.1),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .error
+                              .withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: Theme.of(context).colorScheme.error.withOpacity(0.3),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .error
+                                .withOpacity(0.3),
                           ),
                         ),
                         child: Row(
@@ -463,41 +495,56 @@ class _AddWatchlistDialogState extends State<AddWatchlistDialog> {
                     Expanded(
                       child: _searchResults.isNotEmpty
                           ? ListView.builder(
-                        itemCount: _searchResults.length,
-                        itemBuilder: (context, index) {
-                          return _buildAssetTile(_searchResults[index]);
-                        },
-                      )
+                              itemCount: _searchResults.length,
+                              itemBuilder: (context, index) {
+                                return _buildAssetTile(_searchResults[index]);
+                              },
+                            )
                           : _searchController.text.isEmpty
-                          ? SingleChildScrollView(
-                        child: _buildSearchSuggestions(),
-                      )
-                          : Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.search_off,
-                              size: 64,
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No assets found',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Try searching with different keywords',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                              ? SingleChildScrollView(
+                                  child: _buildSearchSuggestions(),
+                                )
+                              : Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.search_off,
+                                        size: 64,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.3),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        'No assets found',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium
+                                            ?.copyWith(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withOpacity(0.6),
+                                            ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Try searching with different keywords',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withOpacity(0.5),
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                     ),
                   ],
                 ),

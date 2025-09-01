@@ -5,6 +5,8 @@ import 'package:awesome_notifications/awesome_notifications.dart';
 import 'dart:convert';
 import 'dart:async';
 
+import '../browser/in_app_browser.dart';
+
 class NewsArticle {
   final String title, description, url, imageUrl, source;
   final DateTime publishedAt;
@@ -250,11 +252,6 @@ class _NewsScreenState extends State<NewsScreen> with SingleTickerProviderStateM
       ],
     ),
   );
-
-  Future<void> _launchUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
 }
 
 class _NewsCard extends StatelessWidget {
@@ -287,7 +284,18 @@ class _NewsCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => _launchUrl(article.url),
+            // onTap: () => _launchUrl(article.url),
+            onTap: () {
+              // Navigate to in-app browser screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => InAppBrowserScreen(
+                    url: article.url, title: 'Browser',
+                  ),
+                ),
+              );
+            },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

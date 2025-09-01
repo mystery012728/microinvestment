@@ -44,7 +44,8 @@ class WatchlistProvider with ChangeNotifier {
           type: data['type'] ?? 'stock',
           currentPrice: (data['currentPrice'] as num? ?? 0).toDouble(),
           priceChange: (data['priceChange'] as num? ?? 0).toDouble(),
-          priceChangePercent: (data['priceChangePercent'] as num? ?? 0).toDouble(),
+          priceChangePercent:
+              (data['priceChangePercent'] as num? ?? 0).toDouble(),
           alertPrice: (data['alertPrice'] as num? ?? 0).toDouble(),
           alertEnabled: data['alertEnabled'] ?? false,
           market: data['market'] ?? 'US',
@@ -61,12 +62,12 @@ class WatchlistProvider with ChangeNotifier {
   }
 
   Future<void> addToWatchlist(
-      String symbol,
-      String name,
-      String type,
-      double currentPrice,
-      String market,
-      ) async {
+    String symbol,
+    String name,
+    String type,
+    double currentPrice,
+    String market,
+  ) async {
     if (_userUid == null) return;
 
     try {
@@ -123,7 +124,8 @@ class WatchlistProvider with ChangeNotifier {
     }
   }
 
-  Future<void> setPriceAlert(String itemId, double alertPrice, bool enabled) async {
+  Future<void> setPriceAlert(
+      String itemId, double alertPrice, bool enabled) async {
     if (_userUid == null) return;
 
     try {
@@ -151,7 +153,6 @@ class WatchlistProvider with ChangeNotifier {
 
       // Manage WorkManager task
       await _manageAlertTask();
-
     } catch (e) {
       print('Error setting price alert: $e');
       throw e;
@@ -201,7 +202,8 @@ class WatchlistProvider with ChangeNotifier {
           final newPrice = prices[symbol]!.toDouble();
           final oldPrice = _items[i].currentPrice;
           final priceChange = newPrice - oldPrice;
-          final priceChangePercent = oldPrice > 0 ? (priceChange / oldPrice) * 100 : 0.0;
+          final priceChangePercent =
+              oldPrice > 0 ? (priceChange / oldPrice) * 100 : 0.0;
 
           _items[i] = _items[i].copyWith(
             currentPrice: newPrice,
