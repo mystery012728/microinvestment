@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'login_screen.dart';
+
+// Registration Screen
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
@@ -16,6 +19,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
@@ -147,26 +151,53 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+
     try {
+      // Check if username already exists
       final usernameQuery = await FirebaseFirestore.instance
           .collection('users')
           .where('username', isEqualTo: _usernameController.text.trim())
           .get();
 
-      if (usernameQuery.docs.isNotEmpty) throw Exception('Username already exists');
+      if (usernameQuery.docs.isNotEmpty) {
+        throw Exception('Username already exists');
+      }
 
+      // Create user with Firebase Auth
       final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
+      // Prepare user data
+      final userData = {
         'username': _usernameController.text.trim(),
         'email': _emailController.text.trim(),
         'uid': credential.user!.uid,
         'createdAt': FieldValue.serverTimestamp(),
-      });
+      };
 
+      // Fetch and add current FCM token if available
+      try {
+        final String? token = await FirebaseMessaging.instance.getToken();
+        if (token != null) {
+          userData['user_fcm_token'] = token;
+          userData['fcm_updated_at'] = FieldValue.serverTimestamp();
+          debugPrint('Storing FCM token with user: $token');
+        } else {
+          debugPrint('FCM token not available during registration');
+        }
+      } catch (e) {
+        debugPrint('Error fetching FCM token during registration: $e');
+      }
+
+      // Save user data to Firestore
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(credential.user!.uid)
+          .set(userData);
+
+      // Sign out the user so they need to login
       await FirebaseAuth.instance.signOut();
 
       if (mounted) {
@@ -181,9 +212,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
         );
       }
     } catch (e) {
-      if (mounted) _showSnackBar(e.toString().replaceAll('Exception: ', ''), true);
+      if (mounted) {
+        _showSnackBar(e.toString().replaceAll('Exception: ', ''), true);
+      }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -317,6 +352,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                     ],
                   ),
                 ),
+
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
@@ -333,6 +369,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                         child: Column(
                           children: [
                             const SizedBox(height: 16),
+
                             _buildTextField(
                               controller: _usernameController,
                               label: 'Username',
@@ -340,7 +377,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                               validator: _validateUsername,
                               realTimeError: _usernameError,
                             ),
+
                             const SizedBox(height: 20),
+
                             _buildTextField(
                               controller: _emailController,
                               label: 'Email Address',
@@ -349,7 +388,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                               realTimeError: _emailError,
                               keyboardType: TextInputType.emailAddress,
                             ),
+
                             const SizedBox(height: 20),
+
                             _buildTextField(
                               controller: _passwordController,
                               label: 'Password',
@@ -362,7 +403,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                               ),
                             ),
+
                             const SizedBox(height: 20),
+
                             _buildTextField(
                               controller: _confirmPasswordController,
                               label: 'Confirm Password',
@@ -375,7 +418,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                                 onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                               ),
                             ),
+
                             const SizedBox(height: 32),
+
                             SizedBox(
                               width: double.infinity,
                               height: 52,
@@ -398,7 +443,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with SingleTick
                                 ),
                               ),
                             ),
+
                             const SizedBox(height: 24),
+
                             TextButton(
                               onPressed: _isLoading ? null : () {
                                 Navigator.pushReplacement(

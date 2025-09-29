@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/portfolio_provider.dart';
-import 'portfolio_screen.dart';
-import 'watchlist_screen.dart';
-import 'news_screen.dart';
+
+import '../src/NewsArticles/news_screen.dart';
+import '../src/Portfolio/portfolio_provider.dart';
+import '../src/Portfolio/portfolio_screen.dart' show PortfolioScreen;
+import '../src/WatchList/watchlist_screen.dart';
+import '../src/socialActivity/social_activity.dart';
 import 'settings_screen.dart';
+
+
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -25,6 +29,7 @@ class _MainScreenState extends State<MainScreen> {
       const PortfolioScreen(),
       const WatchlistScreen(),
       const NewsScreen(),
+      const SocialActivityScreen(),
       const SettingsScreen(),
     ];
     
@@ -64,6 +69,11 @@ class _MainScreenState extends State<MainScreen> {
             icon: Icon(Icons.article_outlined),
             selectedIcon: Icon(Icons.article),
             label: 'News',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.social_distance_outlined),
+            selectedIcon: Icon(Icons.social_distance),
+            label: 'Activity',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

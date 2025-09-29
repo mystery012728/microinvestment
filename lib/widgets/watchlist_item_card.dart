@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/watchlist_item.dart';
+
+import '../src/WatchList/watchlist_item.dart';
 import '../utils/theme.dart';
 
 class WatchlistItemCard extends StatefulWidget {

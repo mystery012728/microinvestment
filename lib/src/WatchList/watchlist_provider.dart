@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:workmanager/workmanager.dart';
-import '../models/watchlist_item.dart';
-import '../services/real_time_api_service.dart' show RealTimeApiService;
+
+
+import '../../services/real_time_api_service.dart';
+import 'watchlist_item.dart';
+
 
 class WatchlistProvider with ChangeNotifier {
   List<WatchlistItem> _items = [];

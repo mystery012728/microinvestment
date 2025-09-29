@@ -3,12 +3,26 @@ import 'package:microinvestment/auth/login_screen.dart';
 import 'package:microinvestment/screens/wallet_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'dart:io';
+import 'dart:typed_data';
 import '../providers/auth_provider.dart' as custom_auth;
 import '../providers/notification_provider.dart';
 import '../widgets/test_notification_button.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final ImagePicker _picker = ImagePicker();
+  File? _selectedImage;
+  bool _uploading = false;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +41,91 @@ class SettingsScreen extends StatelessWidget {
               builder: (context, authProvider, child) => SliverList(
                 delegate: SliverChildListDelegate([
                   if (authProvider.user != null) ...[
+                    _buildSection(context, 'Profile', [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: StreamBuilder<DocumentSnapshot>(
+                            stream: FirebaseFirestore.instance
+                                .collection('users')
+                                .doc(authProvider.user!.uid)
+                                .snapshots(),
+                            builder: (context, snapshot) {
+                              Uint8List? imageBytes;
+                              if (snapshot.hasData && snapshot.data!.exists) {
+                                final data = snapshot.data!.data() as Map<String, dynamic>;
+                                final dynamic bytesField = data['user_profile_image_bytes'];
+                                if (bytesField is Uint8List) {
+                                  imageBytes = bytesField;
+                                } else if (bytesField is Blob) {
+                                  imageBytes = bytesField.bytes;
+                                } else if (bytesField is List<int>) {
+                                  imageBytes = Uint8List.fromList(bytesField);
+                                } else if (bytesField is List<dynamic>) {
+                                  final casted = bytesField.whereType<int>().toList();
+                                  if (casted.isNotEmpty) {
+                                    imageBytes = Uint8List.fromList(casted);
+                                  }
+                                }
+                              }
+                              final displayName = authProvider.user!.email ?? 'User';
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Stack(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 40,
+                                        backgroundColor: Theme.of(context).colorScheme.primary,
+                                        // Use foregroundImage to ensure it renders above the background and child
+                                        foregroundImage: imageBytes != null
+                                            ? MemoryImage(imageBytes)
+                                            : null,
+                                        child: (imageBytes == null)
+                                            ? Text(
+                                                displayName.isNotEmpty
+                                                    ? displayName[0].toUpperCase()
+                                                    : 'U',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 28,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                      Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Material(
+                                          color: Theme.of(context).colorScheme.primary,
+                                          shape: const CircleBorder(),
+                                          child: InkWell(
+                                            customBorder: const CircleBorder(),
+                                            onTap: () => _showImageSourceSheet(context, authProvider.user!.uid),
+                                            child: const Padding(
+                                              padding: EdgeInsets.all(6.0),
+                                              child: Icon(Icons.edit, color: Colors.white, size: 18),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  if (_uploading)
+                                    const SizedBox(
+                                      height: 16,
+                                      width: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ]),
                     _buildSection(context, 'Account', [
                       _buildTile(context, Icons.person_rounded, 'Email',
                           authProvider.user?.email ?? 'No email'),
@@ -190,6 +289,104 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showImageSourceSheet(BuildContext context, String uid) async {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Camera'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _pickImage(ImageSource.camera, uid);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () async {
+                Navigator.pop(context);
+                await _pickImage(ImageSource.gallery, uid);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickImage(ImageSource source, String uid) async {
+    try {
+      final picked = await _picker.pickImage(source: source, imageQuality: 85, maxWidth: 1024);
+      if (picked == null) return;
+      final file = File(picked.path);
+      setState(() => _selectedImage = file);
+      await _showPreviewDialog(file, uid);
+    } catch (e) {
+      if (mounted) _showSnackBar(context, 'Failed to pick image: $e', Colors.red);
+    }
+  }
+
+  Future<void> _showPreviewDialog(File file, String uid) async {
+    await showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Preview'),
+        content: SizedBox(
+          width: 300,
+          child: Image.file(file, fit: BoxFit.contain),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _uploading
+                ? null
+                : () async {
+                    Navigator.pop(context);
+                    await _uploadAndSave(file, uid);
+                  },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _uploadAndSave(File file, String uid) async {
+    try {
+      setState(() => _uploading = true);
+      // Compress to a small square avatar and store bytes directly in Firestore (free tier)
+      final originalBytes = await file.readAsBytes();
+      final List<int> compressedList = await FlutterImageCompress.compressWithList(
+        originalBytes,
+        quality: 75,
+        minWidth: 256,
+        minHeight: 256,
+        format: CompressFormat.jpeg,
+      );
+      final Uint8List compressed = Uint8List.fromList(compressedList);
+
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'user_profile_image_bytes': compressed,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      if (mounted) _showSnackBar(context, 'Profile image updated', Colors.green);
+    } catch (e) {
+      if (mounted) _showSnackBar(context, 'Upload failed: $e', Colors.red);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
   }
 
   Stream<DocumentSnapshot> _getBiometricStream(String? uid) {
@@ -379,7 +576,7 @@ class SettingsScreen extends StatelessWidget {
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: const Text('Confirm Logout'),
           content: const Text(
-              'You will need to authenticate with biometrics to confirm this action.'),
+              'Are you sure you want to log out?'),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context, false),
@@ -397,19 +594,17 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _handleBiometricLogout(
       BuildContext context, custom_auth.AuthProvider authProvider) async {
     try {
-      final biometricResult = await _showBiometricDialog(context, authProvider);
-      if (biometricResult == true) {
-        await authProvider.signOut();
-        if (context.mounted) {
-          Navigator.of(context).pushAndRemoveUntil(
-            PageRouteBuilder(
-              pageBuilder: (context, animation, _) => const LoginScreen(),
-              transitionsBuilder: (context, animation, _, child) =>
-                  FadeTransition(opacity: animation, child: child),
-            ),
-            (route) => false,
-          );
-        }
+      // No biometric prompt; proceed to sign out directly
+      await authProvider.signOut();
+      if (context.mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          PageRouteBuilder(
+            pageBuilder: (context, animation, _) => const LoginScreen(),
+            transitionsBuilder: (context, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+          (route) => false,
+        );
       }
     } catch (e) {
       if (context.mounted)

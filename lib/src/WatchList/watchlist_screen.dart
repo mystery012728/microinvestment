@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/watchlist_provider.dart';
-import '../models/watchlist_item.dart';
-import '../widgets/watchlist_item_card.dart';
-import '../widgets/add_watchlist_dialog.dart';
+
+
+import '../../widgets/add_watchlist_dialog.dart';
+import '../../widgets/watchlist_item_card.dart';
+import 'watchlist_item.dart';
+import 'watchlist_provider.dart';
+
 
 class WatchlistScreen extends StatelessWidget {
   const WatchlistScreen({super.key});

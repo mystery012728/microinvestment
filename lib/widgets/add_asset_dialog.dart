@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/asset.dart';
-import '../providers/portfolio_provider.dart';
+
 import '../providers/auth_provider.dart';
 import '../services/real_time_api_service.dart';
+import '../src/Portfolio/asset.dart';
+import '../src/Portfolio/portfolio_provider.dart';
 
 class AddAssetDialog extends StatefulWidget {
   const AddAssetDialog({super.key});

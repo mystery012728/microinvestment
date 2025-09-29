@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/asset.dart';
-import '../services/real_time_api_service.dart';
+
+
+import '../../services/real_time_api_service.dart';
+import 'asset.dart';
+
 
 class PortfolioProvider with ChangeNotifier {
   List<Asset> _assets = [];

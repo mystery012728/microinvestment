@@ -3,16 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../providers/portfolio_provider.dart';
-import '../providers/auth_provider.dart';
-import '../models/asset.dart';
-import '../utils/theme.dart';
-import '../widgets/portfolio_summary_card.dart';
-import '../widgets/asset_list_item.dart';
-import '../widgets/add_asset_dialog.dart';
-import '../widgets/portfolio_chart.dart';
-import '../widgets/sell_asset_dialog.dart';
-import 'wallet_screen.dart';
+
+
+import '../../providers/auth_provider.dart';
+import '../../screens/wallet_screen.dart';
+import '../../utils/theme.dart';
+import '../../widgets/add_asset_dialog.dart';
+import '../../widgets/asset_list_item.dart';
+import '../../widgets/portfolio_chart.dart';
+import '../../widgets/portfolio_summary_card.dart';
+import '../../widgets/sell_asset_dialog.dart';
+import 'asset.dart';
+import 'portfolio_provider.dart';
+
 
 class PortfolioScreen extends StatefulWidget {
   const PortfolioScreen({super.key});

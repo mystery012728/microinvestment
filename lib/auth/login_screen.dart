@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:microinvestment/screens/biometric_screen.dart';
 import 'registration_screen.dart';
 import 'forgot_password.dart';
@@ -73,6 +74,23 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         email: email,
         password: _passwordController.text,
       );
+
+      // After successful sign-in, fetch FCM token and update user document
+      try {
+        final String? token = await FirebaseMessaging.instance.getToken();
+        final String uid = FirebaseAuth.instance.currentUser!.uid;
+        if (token != null) {
+          await FirebaseFirestore.instance.collection('users').doc(uid).update({
+            'user_fcm_token': token,
+            'fcm_updated_at': FieldValue.serverTimestamp(),
+          });
+          debugPrint('Updated user FCM token after login: $token');
+        } else {
+          debugPrint('FCM token not available after login');
+        }
+      } catch (e) {
+        debugPrint('Error updating FCM token after login: $e');
+      }
 
       if (mounted) {
         Navigator.pushReplacement(

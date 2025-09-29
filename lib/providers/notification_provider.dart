@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../services/notification_service.dart';
 
 class NotificationProvider with ChangeNotifier {
-  final NotificationService _notificationService = NotificationService();
 
   bool _isInitialized = false;
   bool _portfolioNotifications = true;
@@ -23,7 +21,6 @@ class NotificationProvider with ChangeNotifier {
   /// Initialize notification provider
   Future<void> initialize() async {
     try {
-      await _notificationService.initialize();
       await _loadNotificationSettings();
       await _loadFcmToken();
 
@@ -52,7 +49,8 @@ class NotificationProvider with ChangeNotifier {
   /// Load FCM token from local storage
   Future<void> _loadFcmToken() async {
     try {
-      _fcmToken = await _notificationService.getSavedFcmToken();
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      _fcmToken = prefs.getString('fcm_token');
     } catch (e) {
       debugPrint('Error loading FCM token: $e');
     }
@@ -106,12 +104,7 @@ class NotificationProvider with ChangeNotifier {
     required bool isPositive,
   }) async {
     if (!_portfolioNotifications) return;
-
-    await _notificationService.showPortfolioNotification(
-      assetName: assetName,
-      changePercent: changePercent,
-      isPositive: isPositive,
-    );
+    // No-op: NotificationService removed
   }
 
   /// Show watchlist notification
@@ -122,13 +115,7 @@ class NotificationProvider with ChangeNotifier {
     required String alertType,
   }) async {
     if (!_watchlistNotifications) return;
-
-    await _notificationService.showWatchlistNotification(
-      assetName: assetName,
-      currentPrice: currentPrice,
-      targetPrice: targetPrice,
-      alertType: alertType,
-    );
+    // No-op
   }
 
   /// Show news notification
@@ -137,11 +124,7 @@ class NotificationProvider with ChangeNotifier {
     required String summary,
   }) async {
     if (!_newsNotifications) return;
-
-    await _notificationService.showNewsNotification(
-      title: title,
-      summary: summary,
-    );
+    // No-op
   }
 
   /// Show market alert notification
@@ -150,33 +133,13 @@ class NotificationProvider with ChangeNotifier {
     required String message,
   }) async {
     if (!_marketAlerts) return;
-
-    await _notificationService.showCustomNotification(
-      title: title,
-      body: message,
-      data: {
-        'type': 'market_alert',
-        'title': title,
-        'message': message,
-      },
-    );
+    // No-op
   }
 
   /// Subscribe to notification topics
   Future<void> subscribeToTopics() async {
     try {
-      if (_portfolioNotifications) {
-        await _notificationService.subscribeToTopic('portfolio_updates');
-      }
-      if (_watchlistNotifications) {
-        await _notificationService.subscribeToTopic('watchlist_alerts');
-      }
-      if (_newsNotifications) {
-        await _notificationService.subscribeToTopic('market_news');
-      }
-      if (_marketAlerts) {
-        await _notificationService.subscribeToTopic('market_alerts');
-      }
+      // No-op
     } catch (e) {
       debugPrint('Error subscribing to topics: $e');
     }
@@ -185,10 +148,7 @@ class NotificationProvider with ChangeNotifier {
   /// Unsubscribe from notification topics
   Future<void> unsubscribeFromTopics() async {
     try {
-      await _notificationService.unsubscribeFromTopic('portfolio_updates');
-      await _notificationService.unsubscribeFromTopic('watchlist_alerts');
-      await _notificationService.unsubscribeFromTopic('market_news');
-      await _notificationService.unsubscribeFromTopic('market_alerts');
+      // No-op
     } catch (e) {
       debugPrint('Error unsubscribing from topics: $e');
     }
@@ -197,7 +157,9 @@ class NotificationProvider with ChangeNotifier {
   /// Get FCM token
   Future<String?> getFcmToken() async {
     try {
-      _fcmToken = _notificationService.fcmToken;
+      // Token managed by Splash; optionally read from local storage
+      SharedPreferences prefs = await SharedPreferences.getInstance();
+      _fcmToken = prefs.getString('fcm_token');
       return _fcmToken;
     } catch (e) {
       debugPrint('Error getting FCM token: $e');
@@ -213,34 +175,27 @@ class NotificationProvider with ChangeNotifier {
     required DateTime scheduledDate,
     String? payload,
   }) async {
-    await _notificationService.scheduleNotification(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: scheduledDate,
-      payload: payload,
-    );
+    // No-op
   }
 
   /// Cancel all notifications
   Future<void> cancelAllNotifications() async {
-    await _notificationService.cancelAllNotifications();
+    // No-op
   }
 
   /// Cancel specific notification
   Future<void> cancelNotification(int id) async {
-    await _notificationService.cancelNotification(id);
+    // No-op
   }
 
   /// Get scheduled notifications
   Future<List<dynamic>> getScheduledNotifications() async {
-    return await _notificationService.getScheduledNotifications();
+    return [];
   }
 
   /// Dispose provider
   @override
   void dispose() {
-    _notificationService.dispose();
     super.dispose();
   }
 }

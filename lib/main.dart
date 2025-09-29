@@ -2,19 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:microinvestment/auth/login_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:workmanager/workmanager.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
-import 'providers/portfolio_provider.dart';
-import 'providers/watchlist_provider.dart';
+import 'src/socialActivity/chat/video_call.dart';
+
+
+import 'browser/in_app_browser_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/notification_provider.dart';
-import 'screens/splash_screen.dart';
 import 'screens/auth_screen.dart';
-import 'screens/main_screen.dart';
 import 'screens/biometric_screen.dart';
+import 'screens/main_screen.dart';
+import 'screens/splash_screen.dart';
+import 'src/Portfolio/portfolio_provider.dart';
+import 'src/WatchList/watchlist_provider.dart';
 import 'utils/theme.dart';
+
+
+// Workmanager background task dispatcher
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((task, inputData) async {
+    // TODO: Implement background work (e.g., check prices and trigger notifications)
+    // Keep it lightweight; avoid heavy network/IO on the main isolate.
+    debugPrint('Workmanager executed task: $task with input: $inputData');
+    return Future.value(true);
+  });
+}
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Workmanager before scheduling tasks
+  try {
+    await Workmanager().initialize(
+      callbackDispatcher,
+      isInDebugMode: false,
+    );
+    debugPrint('Workmanager initialized');
+  } catch (e) {
+    debugPrint('Workmanager initialization error: $e');
+  }
 
   try {
     await Firebase.initializeApp(
@@ -42,6 +73,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => InAppBrowserProvider()),
         ChangeNotifierProxyProvider<AuthProvider, PortfolioProvider>(
           create: (_) => PortfolioProvider(),
           update: (_, authProvider, portfolioProvider) {
@@ -65,6 +97,7 @@ class MyApp extends StatelessWidget {
             darkTheme: AppTheme.darkTheme,
             themeMode: ThemeMode.system,
             debugShowCheckedModeBanner: false,
+            navigatorKey: navigatorKey,
             home: FutureBuilder(
               future: _initializeApp(authProvider, context),
               builder: (context, snapshot) {
@@ -110,5 +143,42 @@ class MyApp extends StatelessWidget {
     final notificationProvider =
     Provider.of<NotificationProvider>(context, listen: false);
     await notificationProvider.initialize();
+
+    // Handle notification taps (background/terminated) for incoming calls
+    // 1) App opened from terminated via notification
+    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+    if (initialMessage != null) {
+      _handleMessage(initialMessage);
+    }
+
+    // 2) App in background -> user taps notification
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
+  }
+
+  void _handleMessage(RemoteMessage message) {
+    final data = message.data;
+    if (data['type'] == 'incoming_call') {
+      final channelName = data['channelName'] ?? '';
+      final callerId = data['callerId'] ?? '';
+      final callerName = data['callerName'] ?? 'Caller';
+      final receiverId = data['receiverId'] ?? '';
+      final receiverName = data['receiverName'] ?? 'You';
+
+      if (channelName.isEmpty) return;
+      final ctx = navigatorKey.currentState?.overlay?.context;
+      if (ctx == null) return;
+
+      Navigator.of(ctx).push(
+        MaterialPageRoute(
+          builder: (_) => VideoCallScreen(
+            callerId: callerId,
+            callerName: callerName,
+            receiverId: receiverId,
+            receiverName: receiverName,
+            channelName: channelName,
+          ),
+        ),
+      );
+    }
   }
 }

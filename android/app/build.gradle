@@ -23,7 +23,8 @@ android {
 
     defaultConfig {
         applicationId = "com.example.microinvestment"
-        minSdkVersion flutter.minSdkVersion
+        // flutter_webrtc requires minSdkVersion >= 24
+        minSdkVersion 24
         targetSdkVersion 34
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -61,8 +62,8 @@ dependencies {
     // Google Play services
     implementation 'com.google.android.gms:play-services-auth:21.3.0'
 
-    // Kotlin
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10"
+    // Kotlin stdlib aligned with root Kotlin plugin
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.24"
 
     // MultiDex support
     implementation 'androidx.multidex:multidex:2.0.1'

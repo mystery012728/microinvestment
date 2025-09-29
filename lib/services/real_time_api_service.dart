@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
-import '../models/news_article.dart';
+
+import '../src/NewsArticles/news_article.dart';
+
 
 class RealTimeApiService {
   static const List<String> _finnhubApiKeys = [

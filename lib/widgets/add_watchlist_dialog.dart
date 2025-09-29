@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/watchlist_provider.dart';
+
 import '../services/real_time_api_service.dart';
+import '../src/WatchList/watchlist_provider.dart';
 
 class AddWatchlistDialog extends StatefulWidget {
   const AddWatchlistDialog({super.key});

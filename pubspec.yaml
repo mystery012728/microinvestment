@@ -49,6 +49,7 @@ dependencies:
   http: ^1.2.2
   web_socket_channel: ^2.4.0
   dio: ^5.4.0
+  googleapis_auth: ^1.6.0
 
   # Local Storage
   shared_preferences: ^2.3.2
@@ -83,6 +84,12 @@ dependencies:
   flutter_local_notifications: ^17.2.2
   timezone: ^0.9.4
   flutter_inappwebview: ^6.1.5
+  encrypt: ^5.0.3
+  image_picker: ^1.1.2
+  firebase_storage: ^12.3.1
+  flutter_image_compress: ^2.3.0
+  flutter_webrtc: ^1.2.0
+
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

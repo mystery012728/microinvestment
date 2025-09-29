@@ -5,7 +5,7 @@ import 'package:awesome_notifications/awesome_notifications.dart';
 import 'dart:convert';
 import 'dart:async';
 
-import '../browser/in_app_browser.dart';
+import '../../browser/in_app_browser.dart';
 
 class NewsArticle {
   final String title, description, url, imageUrl, source;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/asset.dart';
+
+import '../src/Portfolio/asset.dart';
 import '../utils/theme.dart';
 
 class AssetListItem extends StatelessWidget {

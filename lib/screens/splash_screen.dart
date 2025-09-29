@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:math' as math;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SplashScreen extends StatefulWidget {
   final Widget child;
+
   const SplashScreen({super.key, required this.child});
 
   @override
@@ -12,11 +17,11 @@ class SplashScreen extends StatefulWidget {
 
 class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
     with TickerProviderStateMixin {
+
   late AnimationController _masterController;
   late AnimationController _candlestickController;
   late AnimationController _tickerController;
   late AnimationController _logoController;
-
   late Animation<double> _fadeAnimation;
   late Animation<double> _logoScaleAnimation;
   late Animation<double> _logoRotateAnimation;
@@ -26,11 +31,89 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
 
   bool _isDisposed = false;
   bool _isInitialized = false;
+  String? _fcmToken;
 
   @override
   void initState() {
     super.initState();
     _initializeAnimations();
+    _generateFCMToken();
+  }
+
+  /// Save token to SharedPreferences for later retrieval
+  Future<void> _saveTokenLocally(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('fcm_token', token);
+    } catch (e) {
+      print('Error saving FCM token locally: $e');
+    }
+  }
+
+  /// Initialize FCM and generate token
+  Future<void> _generateFCMToken() async {
+    try {
+      // Request notification permissions
+      NotificationSettings settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+        // Get FCM token
+        String? token = await FirebaseMessaging.instance.getToken();
+
+        if (mounted) {
+          setState(() {
+            _fcmToken = token;
+          });
+        }
+
+        // Store token globally for later use during registration
+        FCMTokenStorage.token = token;
+
+        // If token available, persist locally and update Firestore for logged-in user
+        if (token != null) {
+          await _saveTokenLocally(token);
+          await _updateUserFcmToken(token);
+        }
+
+        // Listen for token refresh and update Firestore
+        FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+          FCMTokenStorage.token = newToken;
+          if (mounted) {
+            setState(() {
+              _fcmToken = newToken;
+            });
+          }
+          await _saveTokenLocally(newToken);
+          await _updateUserFcmToken(newToken);
+          print('FCM Token refreshed: $newToken');
+        });
+
+        print('FCM Token generated: $token');
+      } else {
+        print('Notification permission denied');
+      }
+    } catch (e) {
+      print('Error generating FCM token: $e');
+    }
+  }
+
+  /// Update the current user's FCM token in Firestore if logged in
+  Future<void> _updateUserFcmToken(String token) async {
+    try {
+      final User? user = FirebaseAuth.instance.currentUser;
+      if (user == null) return; // Not logged in yet
+
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'user_fcm_token': token,
+        'fcm_updated_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      print('Error updating user FCM token: $e');
+    }
   }
 
   void _initializeAnimations() {
@@ -117,34 +200,31 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
       parent: _tickerController,
       curve: Curves.linear,
     ));
-
   }
 
   void _startAnimationSequence() async {
     if (_isDisposed) return;
-
     try {
       // Reduced delay to ensure everything is ready
       await Future.delayed(const Duration(milliseconds: 50));
-
       if (!_isDisposed && mounted) {
         // Start both master controller (for image and text) together
         await _masterController.forward();
-      }
 
-      if (!_isDisposed && mounted) {
-        await Future.delayed(const Duration(milliseconds: 350));
-        _candlestickController.forward();
-      }
+        if (!_isDisposed && mounted) {
+          await Future.delayed(const Duration(milliseconds: 350));
+          _candlestickController.forward();
 
-      if (!_isDisposed && mounted) {
-        await Future.delayed(const Duration(milliseconds: 600));
-        _tickerController.repeat();
-      }
+          if (!_isDisposed && mounted) {
+            await Future.delayed(const Duration(milliseconds: 600));
+            _tickerController.repeat();
 
-      if (!_isDisposed && mounted) {
-        await Future.delayed(const Duration(milliseconds: 3500));
-        _navigateToNextScreen();
+            if (!_isDisposed && mounted) {
+              await Future.delayed(const Duration(milliseconds: 3500));
+              _navigateToNextScreen();
+            }
+          }
+        }
       }
     } catch (e) {
       // Handle any animation errors gracefully
@@ -156,7 +236,6 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
 
   void _navigateToNextScreen() {
     if (!mounted || _isDisposed) return;
-
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) => widget.child,
@@ -246,7 +325,7 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
     }
 
     return Scaffold(
-      backgroundColor: _backgroundPrimary, // Set explicit background color
+      backgroundColor: _backgroundPrimary,
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -267,7 +346,7 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
         ),
         child: Stack(
           children: [
-            // Background candlestick chart - with RepaintBoundary for optimization
+            // Background candlestick chart
             Positioned.fill(
               child: RepaintBoundary(
                 child: AnimatedBuilder(
@@ -284,7 +363,7 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
               ),
             ),
 
-            // Ticker tape at top - with RepaintBoundary for optimization
+            // Ticker tape at top
             Positioned(
               top: 60,
               left: 0,
@@ -337,11 +416,9 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
                                   width: 140,
                                   height: 140,
                                   fit: BoxFit.contain,
-                                  // High quality image rendering
                                   filterQuality: FilterQuality.high,
                                   isAntiAlias: true,
                                   errorBuilder: (context, error, stackTrace) {
-                                    // Fallback to a simple container with text if image fails
                                     return Container(
                                       width: 140,
                                       height: 140,
@@ -433,14 +510,16 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
 
                         const SizedBox(height: 60),
 
-                        // Theme-responsive loading indicator
+                        // Loading indicator with FCM status
                         Transform.translate(
                           offset: Offset(0, _textSlideAnimation.value),
                           child: Column(
                             children: [
                               const SizedBox(height: 20),
                               Text(
-                                'LOADING PORTFOLIO DATA',
+                                _fcmToken != null
+                                    ? 'LOADING PORTFOLIO DATA'
+                                    : 'INITIALIZING NOTIFICATIONS',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
@@ -530,7 +609,12 @@ class _ThemeResponsiveTradingSplashState extends State<SplashScreen>
   }
 }
 
-// Theme-responsive candlestick painter - optimized for performance
+// FCM Token Storage Class
+class FCMTokenStorage {
+  static String? token;
+}
+
+// Theme-responsive candlestick painter
 class ThemeResponsiveCandlestickPainter extends CustomPainter {
   final double progress;
   final bool isDark;
