@@ -16,17 +16,6 @@ class RealTimeApiService {
   static int _currentFinnhubKeyIndex = 0;
   static const String _finnhubBaseUrl = 'https://finnhub.io/api/v1';
 
-  // iTick API for Indian stocks
-  static const String _itickApiKey = '18849dcb33c54c9bbbcf6fa9db4bf1e78393f321459242298c61398542d2eb38';
-  static const String _itickBaseUrl = 'https://api.itick.com/api';
-
-  // Alpha Vantage API key
-  static const String _alphaVantageApiKey = 'SH48TNN10C7SZ182';
-  static const String _alphaVantageBaseUrl = 'https://www.alphavantage.co/query';
-
-  // CoinGecko for crypto
-  static const String _coinGeckoBaseUrl = 'https://api.coingecko.com/api/v3';
-
   static final Map<String, StreamController<double>> _priceStreams = {};
   static Timer? _priceUpdateTimer;
   static final Map<String, double> _lastPrices = {};
@@ -106,14 +95,7 @@ class RealTimeApiService {
   // Get initial price for a symbol
   static Future<void> _getInitialPrice(String symbol) async {
     try {
-      double price;
-      if (_isCrypto(symbol)) {
-        price = await getCryptoPrice(symbol);
-      } else if (_isIndianStock(symbol)) {
-        price = await getIndianStockPrice(symbol);
-      } else {
-        price = await getUSStockPrice(symbol);
-      }
+      final double price = await getUSStockPrice(symbol);
       _lastPrices[symbol] = price;
       _priceStreams[symbol]?.add(price);
     } catch (e) {
@@ -150,14 +132,7 @@ class RealTimeApiService {
       }
 
       try {
-        double? price;
-        if (_isCrypto(symbol)) {
-          price = await _getCryptoPriceWithFallback(symbol);
-        } else if (_isIndianStock(symbol)) {
-          price = await _getIndianStockPriceWithFallback(symbol);
-        } else {
-          price = await _getUSStockPriceWithFallback(symbol);
-        }
+        final double? price = await _getUSStockPriceWithFallback(symbol);
 
         if (price != null) {
           _lastApiCall[symbol] = DateTime.now();
@@ -215,126 +190,7 @@ class RealTimeApiService {
       print('Finnhub failed for $symbol: $e');
     }
 
-    // Try Alpha Vantage as fallback
-    if (_isValidApiKey(_alphaVantageApiKey)) {
-      try {
-        return await _getAlphaVantagePrice(symbol);
-      } catch (e) {
-        print('Alpha Vantage failed for $symbol: $e');
-      }
-    }
-
     return null;
-  }
-
-  // Indian stock price with iTick API
-  static Future<double?> _getIndianStockPriceWithFallback(String symbol) async {
-    try {
-      // iTick API endpoint for Indian stocks
-      final url = '$_itickBaseUrl/quote?symbol=$symbol&apikey=$_itickApiKey';
-      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        // iTick API response structure (adjust based on actual API response)
-        if (data['data'] != null && data['data']['price'] != null) {
-          final price = data['data']['price'].toDouble();
-          if (price > 0) {
-            return price;
-          }
-        }
-        // Alternative response structure
-        if (data['price'] != null) {
-          final price = data['price'].toDouble();
-          if (price > 0) {
-            return price;
-          }
-        }
-        // Another possible structure
-        if (data['ltp'] != null) {
-          final price = data['ltp'].toDouble();
-          if (price > 0) {
-            return price;
-          }
-        }
-      }
-    } catch (e) {
-      print('iTick API failed for $symbol: $e');
-    }
-
-    // Fallback to NSE/BSE API if iTick fails
-    try {
-      final nseUrl = 'https://www.nseindia.com/api/quote-equity?symbol=$symbol';
-      final response = await http.get(
-        Uri.parse(nseUrl),
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Accept': 'application/json',
-        },
-      ).timeout(const Duration(seconds: 8));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['priceInfo'] != null && data['priceInfo']['lastPrice'] != null) {
-          final price = data['priceInfo']['lastPrice'].toDouble();
-          if (price > 0) {
-            return price;
-          }
-        }
-      }
-    } catch (e) {
-      print('NSE API fallback failed for $symbol: $e');
-    }
-
-    return null;
-  }
-
-  // Crypto price with CoinGecko
-  static Future<double?> _getCryptoPriceWithFallback(String symbol) async {
-    try {
-      final coinId = _getCoinGeckoId(symbol);
-      final url = '$_coinGeckoBaseUrl/simple/price?ids=$coinId&vs_currencies=usd';
-      final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data[coinId] != null && data[coinId]['usd'] != null) {
-          return data[coinId]['usd'].toDouble();
-        }
-      }
-    } catch (e) {
-      print('CoinGecko failed for $symbol: $e');
-    }
-    return null;
-  }
-
-  static bool _isValidApiKey(String apiKey) {
-    return apiKey.isNotEmpty &&
-        !apiKey.startsWith('YOUR_') &&
-        apiKey.length > 10;
-  }
-
-  // Get price from Alpha Vantage with better error handling
-  static Future<double> _getAlphaVantagePrice(String symbol) async {
-    final url = '$_alphaVantageBaseUrl?function=GLOBAL_QUOTE&symbol=$symbol&apikey=$_alphaVantageApiKey';
-    final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 10));
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      // Check for API limit error
-      if (data.containsKey('Note') || data.containsKey('Information')) {
-        throw Exception('API rate limit exceeded');
-      }
-
-      final quote = data['Global Quote'];
-      if (quote != null && quote['05. price'] != null) {
-        final price = double.tryParse(quote['05. price']);
-        if (price != null && price > 0) {
-          return price;
-        }
-      }
-    }
-
-    throw Exception('Invalid response from Alpha Vantage for $symbol');
   }
 
   // Public methods with real-time data
@@ -343,14 +199,13 @@ class RealTimeApiService {
     return price ?? _getMockPrice(symbol);
   }
 
+  // Compatibility wrappers to keep existing UI code working
   static Future<double> getIndianStockPrice(String symbol) async {
-    final price = await _getIndianStockPriceWithFallback(symbol);
-    return price ?? _getMockPrice(symbol);
+    return getUSStockPrice(symbol);
   }
 
   static Future<double> getCryptoPrice(String symbol) async {
-    final price = await _getCryptoPriceWithFallback(symbol);
-    return price ?? _getMockPrice(symbol);
+    return getUSStockPrice(symbol);
   }
 
   // Get multiple asset prices with better batching and real-time data
@@ -365,13 +220,7 @@ class RealTimeApiService {
       // Process batch in parallel for better performance
       final futures = batch.map((symbol) async {
         try {
-          if (_isCrypto(symbol)) {
-            return MapEntry(symbol, await getCryptoPrice(symbol));
-          } else if (_isIndianStock(symbol)) {
-            return MapEntry(symbol, await getIndianStockPrice(symbol));
-          } else {
-            return MapEntry(symbol, await getUSStockPrice(symbol));
-          }
+          return MapEntry(symbol, await getUSStockPrice(symbol));
         } catch (e) {
           print('Failed to get price for $symbol: $e');
           return MapEntry(symbol, _getMockPrice(symbol));
@@ -417,30 +266,6 @@ class RealTimeApiService {
         print('Finnhub search failed: $e');
       }
 
-      // Search Indian stocks with iTick
-      try {
-        final url = '$_itickBaseUrl/search?q=$query&apikey=$_itickApiKey';
-        final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['data'] != null) {
-            final indianStocks = (data['data'] as List).take(5).map((result) => {
-              'symbol': result['symbol'] ?? result['tradingsymbol'] ?? '',
-              'name': result['name'] ?? result['company_name'] ?? '',
-              'type': 'stock',
-              'market': 'NSE/BSE',
-            }).toList();
-            results.addAll(indianStocks);
-          }
-        }
-      } catch (e) {
-        print('iTick search failed: $e');
-      }
-
-      // Add crypto results
-      final cryptoResults = _getMockCryptoResults(query); // Using mock for search for simplicity
-      results.addAll(cryptoResults);
-
       // If no real results, add mock results
       if (results.isEmpty) {
         results.addAll(_getMockSearchResults(query));
@@ -479,53 +304,14 @@ class RealTimeApiService {
   }
 
   // Helper methods
-  static bool _isCrypto(String symbol) {
-    return ['BTC', 'ETH', 'ADA', 'DOT', 'SOL', 'MATIC', 'AVAX', 'LINK', 'UNI', 'LTC'].contains(symbol);
-  }
-
-  static bool _isIndianStock(String symbol) {
-    return [
-      'RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'HINDUNILVR',
-      'ITC', 'SBIN', 'BHARTIARTL', 'KOTAKBANK', 'LT', 'HCLTECH',
-      'WIPRO', 'MARUTI', 'ASIANPAINT', 'NESTLEIND', 'BAJFINANCE', 'TITAN'
-    ].contains(symbol);
-  }
-
-  static String _getCoinGeckoId(String symbol) {
-    final mapping = {
-      'BTC': 'bitcoin',
-      'ETH': 'ethereum',
-      'ADA': 'cardano',
-      'DOT': 'polkadot',
-      'SOL': 'solana',
-      'MATIC': 'matic-network',
-      'AVAX': 'avalanche-2',
-      'LINK': 'chainlink',
-      'UNI': 'uniswap',
-      'LTC': 'litecoin',
-    };
-    return mapping[symbol] ?? symbol.toLowerCase();
-  }
-
   // Enhanced mock data with more realistic price movements
   static double _getMockPrice(String symbol) {
     final now = DateTime.now();
     final seed = symbol.hashCode + now.hour + now.minute ~/ 5;
     final seededRandom = Random(seed);
-    double basePrice;
-    if (_isCrypto(symbol)) {
-      basePrice = _getBasePriceForCrypto(symbol);
-      final variation = (seededRandom.nextDouble() - 0.5) * 0.06;
-      return double.parse((basePrice * (1 + variation)).toStringAsFixed(4));
-    } else if (_isIndianStock(symbol)) {
-      basePrice = _getBasePriceForIndianStock(symbol);
-      final variation = (seededRandom.nextDouble() - 0.5) * 0.04;
-      return double.parse((basePrice * (1 + variation)).toStringAsFixed(2));
-    } else {
-      basePrice = _getBasePriceForSymbol(symbol);
-      final variation = (seededRandom.nextDouble() - 0.5) * 0.03;
-      return double.parse((basePrice * (1 + variation)).toStringAsFixed(2));
-    }
+    final double basePrice = _getBasePriceForSymbol(symbol);
+    final variation = (seededRandom.nextDouble() - 0.5) * 0.03;
+    return double.parse((basePrice * (1 + variation)).toStringAsFixed(2));
   }
 
   static List<Map<String, dynamic>> _getMockSearchResults(String query) {
@@ -549,21 +335,6 @@ class RealTimeApiService {
     ).toList();
   }
 
-  static List<Map<String, dynamic>> _getMockCryptoResults(String query) {
-    final cryptoAssets = [
-      {'symbol': 'BTC', 'name': 'Bitcoin', 'type': 'crypto', 'market': 'Crypto'},
-      {'symbol': 'ETH', 'name': 'Ethereum', 'type': 'crypto', 'market': 'Crypto'},
-      {'symbol': 'SOL', 'name': 'Solana', 'type': 'crypto', 'market': 'Crypto'},
-      {'symbol': 'ADA', 'name': 'Cardano', 'type': 'crypto', 'market': 'Crypto'},
-      {'symbol': 'DOT', 'name': 'Polkadot', 'type': 'crypto', 'market': 'Crypto'},
-    ];
-    final queryLower = query.toLowerCase();
-    return cryptoAssets.where((asset) =>
-    asset['symbol']!.toLowerCase().contains(queryLower) ||
-        asset['name']!.toLowerCase().contains(queryLower)
-    ).toList();
-  }
-
   static double _getBasePriceForSymbol(String symbol) {
     final prices = {
       'AAPL': 185.0, 'GOOGL': 145.0, 'MSFT': 385.0, 'AMZN': 155.0, 'TSLA': 255.0,
@@ -571,25 +342,6 @@ class RealTimeApiService {
       'SPY': 455.0, 'QQQ': 385.0, 'VTI': 225.0, 'IWM': 205.0,
     };
     return prices[symbol] ?? 100.0;
-  }
-
-  static double _getBasePriceForIndianStock(String symbol) {
-    final prices = {
-      'RELIANCE': 2550.0, 'TCS': 3850.0, 'HDFCBANK': 1675.0, 'INFY': 1475.0,
-      'ICICIBANK': 1225.0, 'HINDUNILVR': 2425.0, 'ITC': 465.0, 'SBIN': 765.0,
-      'BHARTIARTL': 1225.0, 'KOTAKBANK': 1825.0, 'LT': 3225.0, 'HCLTECH': 1525.0,
-      'WIPRO': 465.0, 'MARUTI': 10750.0, 'ASIANPAINT': 3225.0, 'NESTLEIND': 2225.0,
-      'BAJFINANCE': 7650.0, 'TITAN': 3425.0,
-    };
-    return prices[symbol] ?? 1000.0;
-  }
-
-  static double _getBasePriceForCrypto(String symbol) {
-    final prices = {
-      'BTC': 67500.0, 'ETH': 3650.0, 'ADA': 0.48, 'DOT': 7.8, 'SOL': 185.0,
-      'MATIC': 0.88, 'AVAX': 38.0, 'LINK': 16.5, 'UNI': 9.2, 'LTC': 98.0,
-    };
-    return prices[symbol] ?? 1.0;
   }
 
   static List<NewsArticle> _getMockNews() {
@@ -670,10 +422,10 @@ class RealTimeApiService {
     // Fallback to mock trending data
     return [
       {'symbol': 'NVDA', 'name': 'NVIDIA Corporation', 'change': '+5.2%'},
-      {'symbol': 'BTC', 'name': 'Bitcoin', 'change': '+3.8%'},
       {'symbol': 'TSLA', 'name': 'Tesla Inc.', 'change': '+2.1%'},
-      {'symbol': 'RELIANCE', 'name': 'Reliance Industries', 'change': '+1.9%'},
-      {'symbol': 'ETH', 'name': 'Ethereum', 'change': '+4.3%'},
+      {'symbol': 'AAPL', 'name': 'Apple Inc.', 'change': '+1.4%'},
+      {'symbol': 'MSFT', 'name': 'Microsoft Corporation', 'change': '+1.2%'},
+      {'symbol': 'AMZN', 'name': 'Amazon.com Inc.', 'change': '+0.9%'},
     ];
   }
 }

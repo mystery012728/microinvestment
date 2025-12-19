@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:provider/provider.dart';
 import 'in_app_browser_provider.dart';
@@ -36,7 +37,6 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Initialize pull to refresh controller with theme context
     final provider = Provider.of<InAppBrowserProvider>(context, listen: false);
     if (provider.pullToRefreshController == null) {
       provider.initializePullToRefresh(context);
@@ -60,7 +60,7 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
                   children: [
                     Text(
                       widget.title,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (provider.currentUrl.isNotEmpty)
@@ -75,58 +75,58 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
                 ),
                 actions: [
                   Container(
-                    margin: const EdgeInsets.only(right: 8),
+                    margin: EdgeInsets.only(right: 8.w),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: Icon(Icons.refresh_rounded, size: 24.sp),
                       onPressed: provider.refresh,
                     ),
                   ),
                   Container(
-                    margin: const EdgeInsets.only(right: 8),
+                    margin: EdgeInsets.only(right: 8.w),
                     decoration: BoxDecoration(
                       color: provider.canGoBack
                           ? Theme.of(context).colorScheme.primaryContainer
                           : Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: Icon(Icons.arrow_back_rounded, size: 24.sp),
                       onPressed: provider.canGoBack ? provider.goBack : null,
                     ),
                   ),
                   Container(
-                    margin: const EdgeInsets.only(right: 8),
+                    margin: EdgeInsets.only(right: 8.w),
                     decoration: BoxDecoration(
                       color: provider.canGoForward
                           ? Theme.of(context).colorScheme.primaryContainer
                           : Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_forward_rounded),
+                      icon: Icon(Icons.arrow_forward_rounded, size: 24.sp),
                       onPressed: provider.canGoForward ? provider.goForward : null,
                     ),
                   ),
                   Container(
-                    margin: const EdgeInsets.only(right: 16),
+                    margin: EdgeInsets.only(right: 16.w),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: PopupMenuButton<String>(
                       icon: Icon(
                         Icons.more_vert_rounded,
                         color: Theme.of(context).colorScheme.onPrimary,
+                        size: 24.sp,
                       ),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
                       onSelected: (String value) async {
                         switch (value) {
                           case 'share':
-                          // Add share functionality here
                             _showShareDialog(context, provider.currentUrl);
                             break;
                           case 'open_external':
@@ -139,9 +139,8 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
                           value: 'share',
                           child: Row(
                             children: [
-                              Icon(Icons.share_rounded,
-                                  color: Theme.of(context).colorScheme.onSurface),
-                              const SizedBox(width: 12),
+                              Icon(Icons.share_rounded, color: Theme.of(context).colorScheme.onSurface, size: 20.sp),
+                              SizedBox(width: 12.w),
                               const Text('Share'),
                             ],
                           ),
@@ -150,9 +149,8 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
                           value: 'open_external',
                           child: Row(
                             children: [
-                              Icon(Icons.open_in_browser_rounded,
-                                  color: Theme.of(context).colorScheme.onSurface),
-                              const SizedBox(width: 12),
+                              Icon(Icons.open_in_browser_rounded, color: Theme.of(context).colorScheme.onSurface, size: 20.sp),
+                              SizedBox(width: 12.w),
                               const Text('Open in Browser'),
                             ],
                           ),
@@ -164,19 +162,19 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
               ),
               SliverFillRemaining(
                 child: Container(
-                  margin: const EdgeInsets.all(16),
+                  margin: EdgeInsets.all(16.r),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
                         color: Theme.of(context).shadowColor.withOpacity(0.1),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                        blurRadius: 8.r,
+                        offset: Offset(0, 2.h),
                       ),
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(16.r),
                     child: Column(
                       children: [
                         if (provider.isLoading)
@@ -187,7 +185,7 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
                               value: value,
                               backgroundColor: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
                               valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
-                              minHeight: 3,
+                              minHeight: 3.h,
                             ),
                           ),
                         Expanded(
@@ -238,19 +236,19 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
           title: const Text('Share Link'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Share this page with others:',
                   style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.h),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12.r),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(8.r),
                 ),
                 child: SelectableText(
                   url,
@@ -266,8 +264,6 @@ class _InAppBrowserScreenState extends State<InAppBrowserScreen> {
             ),
             FilledButton(
               onPressed: () {
-                // Implement actual share functionality here
-                // You can use share_plus package: Share.share(url);
                 Navigator.of(context).pop();
               },
               child: const Text('Share'),

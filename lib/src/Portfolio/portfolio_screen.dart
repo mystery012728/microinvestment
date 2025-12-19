@@ -1,21 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-
-import '../../providers/auth_provider.dart';
-import '../../screens/wallet_screen.dart';
+import '../../authProvider/auth_provider.dart';
+import '../Settings/Wallet/wallet_screen.dart';
 import '../../utils/theme.dart';
-import '../../widgets/add_asset_dialog.dart';
-import '../../widgets/asset_list_item.dart';
-import '../../widgets/portfolio_chart.dart';
-import '../../widgets/portfolio_summary_card.dart';
-import '../../widgets/sell_asset_dialog.dart';
+import '../../widgets/AddAssets/add_asset_dialog.dart';
+import '../../widgets/AssetsList/asset_list_item.dart';
+import '../../widgets/Chart/portfolio_chart.dart';
+import '../../widgets/PortfolioSummary/portfolio_summary_card.dart';
+import '../../widgets/SellAssets/sell_asset_dialog.dart';
 import 'asset.dart';
 import 'portfolio_provider.dart';
-
+import '../Settings/CurrencyConvertor/currency_convertor_provider.dart';
 
 class PortfolioScreen extends StatefulWidget {
   const PortfolioScreen({super.key});
@@ -27,22 +27,21 @@ class PortfolioScreen extends StatefulWidget {
 class _PortfolioScreenState extends State<PortfolioScreen> {
   double _walletBalance = 0.0;
   bool _isLoadingWallet = true;
-  StreamSubscription<DocumentSnapshot>? _walletSubscription; // Added for real-time updates
+  StreamSubscription<DocumentSnapshot>? _walletSubscription;
 
   @override
   void initState() {
     super.initState();
     _loadWalletBalance();
-    _setupWalletListener(); // Added real-time listener
+    _setupWalletListener();
   }
 
   @override
   void dispose() {
-    _walletSubscription?.cancel(); // Clean up subscription
+    _walletSubscription?.cancel();
     super.dispose();
   }
 
-  // Added real-time wallet balance listener
   void _setupWalletListener() {
     final authProvider = context.read<AuthProvider>();
     if (authProvider.userUid == null) return;
@@ -97,73 +96,150 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
     }
   }
 
-  String _formatCurrency(double amount) {
-    if (amount >= 1000000) {
-      return '\$${(amount / 1000000).toStringAsFixed(amount % 1000000 == 0 ? 0 : 1)}M';
-    } else if (amount >= 1000) {
-      return '\$${(amount / 1000).toStringAsFixed(amount % 1000 == 0 ? 0 : 1)}k';
-    } else {
-      return '\$${amount.toStringAsFixed(2)}';
-    }
-  }
+  
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar.large(
-            title: const Text('Portfolio', style: TextStyle(fontWeight: FontWeight.w700)),
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            leading: _buildWalletBalance(),
-            leadingWidth: 140,
-            actions: [
-              Container(
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconButton(
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => context.read<PortfolioProvider>().refreshPortfolio(),
-                ),
+      appBar: AppBar(
+        titleSpacing: 0,
+        elevation: 0,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: EdgeInsets.only(left: 22.w), // Small left padding
+            child: Text(
+              'Portfolio',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 20.sp,
               ),
-              Container(
-                margin: const EdgeInsets.only(right: 16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconButton(
-                  icon: const Icon(Icons.add_rounded),
-                  color: Theme.of(context).colorScheme.onPrimary,
-                  onPressed: () => _showAddAssetDialog(context),
-                ),
-              ),
-            ],
+            ),
           ),
-          Consumer<PortfolioProvider>(
-            builder: (context, provider, child) {
-              if (provider.isLoading && provider.assets.isEmpty) {
-                return const SliverFillRemaining(child: Center(child: CircularProgressIndicator()));
-              }
-              return provider.assets.isEmpty
-                  ? SliverFillRemaining(child: _buildEmptyState(context))
-                  : _buildPortfolioContent(provider);
-            },
+        ),
+        actions: [
+          Padding(
+            padding: EdgeInsets.only(right: 16.w),
+            child: _buildWalletBalance(),
           ),
         ],
+      ),
+
+      body: Padding(
+        padding: EdgeInsets.all(20.r),
+        child: Consumer<PortfolioProvider>(
+          builder: (context, provider, child) {
+            if (provider.isLoading && provider.assets.isEmpty) {
+              return Center(
+                child: SizedBox(
+                  width: 48.r,
+                  height: 48.r,
+                  child: const CircularProgressIndicator(),
+                ),
+              );
+            }
+
+            if (provider.assets.isEmpty) {
+              return _buildEmptyState(context);
+            }
+
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top row: Buy Asset (left) and Refresh (right)
+                  Row(
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => _showAddAssetDialog(context),
+                        icon: Icon(Icons.add_rounded, size: 18.sp),
+                        label: Text('Buy Asset', style: TextStyle(fontSize: 14.sp)),
+                        style: FilledButton.styleFrom(
+                          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: IconButton(
+                          icon: Icon(Icons.refresh_rounded, size: 22.sp),
+                          onPressed: provider.refreshPortfolio,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 20.h),
+
+                  // Summary card
+                  PortfolioSummaryCard(
+                    totalValue: provider.totalValue,
+                    totalInvested: provider.totalInvested,
+                    totalGainLoss: provider.totalGainLoss,
+                    totalGainLossPercent: provider.totalGainLossPercent,
+                  ),
+
+                  if (provider.assets.isNotEmpty) ...[
+                    SizedBox(height: 24.h),
+                    Container(
+                      padding: EdgeInsets.all(24.r),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Asset Allocation',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18.sp,
+                                ),
+                          ),
+                          SizedBox(height: 20.h),
+                          PortfolioChart(assetAllocation: provider.assetAllocation),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 24.h),
+                  ],
+
+                  // Assets list (no section title)
+                  ...provider.assets.map((asset) => Container(
+                        margin: EdgeInsets.only(bottom: 16.h),
+                        child: AssetListItem(
+                          asset: asset,
+                          onTap: () => _showAssetDetails(context, asset),
+                          onDelete: () => _deleteAsset(context, asset),
+                        ),
+                      )),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildWalletBalance() => GestureDetector(
-    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
+    onTap: () => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const WalletScreen())),
     child: Container(
-      margin: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: EdgeInsets.only(left: 16.w, top: 8.h, bottom: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+      constraints: BoxConstraints(
+        maxWidth: 125.w, // Set maximum width for the capsule
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -171,130 +247,121 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
             Theme.of(context).colorScheme.secondaryContainer,
           ],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
             color: Theme.of(context).shadowColor.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            blurRadius: 8.r,
+            offset: Offset(0, 2.h),
           ),
         ],
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.min, // Keep capsule compact
         children: [
-          Icon(Icons.account_balance_wallet_rounded, size: 18, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 6),
+          Icon(
+            Icons.account_balance_wallet_rounded,
+            size: 18.sp,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          SizedBox(width: 6.w),
           Flexible(
             child: _isLoadingWallet
                 ? SizedBox(
-              width: 20,
-              height: 20,
+              width: 20.r,
+              height: 20.r,
               child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
+                strokeWidth: 2.w,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context).colorScheme.primary),
               ),
             )
-                : Text(
-              _formatCurrency(_walletBalance),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
+                : Builder(builder: (context) {
+              final cc = context.watch<CurrencyConvertorProvider>();
+              final converted = cc.convertAmount(
+                  _walletBalance, CurrencyType.usd, cc.selectedCurrency);
+              return Text(
+                cc.formatAmount(converted),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.sp,
+                ),
+              );
+            }),
           ),
         ],
       ),
     ),
   );
 
-  Widget _buildPortfolioContent(PortfolioProvider provider) => SliverPadding(
-    padding: const EdgeInsets.all(20),
-    sliver: SliverList(
-      delegate: SliverChildListDelegate([
-        PortfolioSummaryCard(
-          totalValue: provider.totalValue,
-          totalInvested: provider.totalInvested,
-          totalGainLoss: provider.totalGainLoss,
-          totalGainLossPercent: provider.totalGainLossPercent,
-        ),
-        const SizedBox(height: 24),
-        if (provider.assets.isNotEmpty) ...[
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Asset Allocation', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 20),
-                PortfolioChart(assetAllocation: provider.assetAllocation),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-        ],
-        Text('Your Assets', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 16),
-        ...provider.assets.map((asset) => Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          child: AssetListItem(
-            asset: asset,
-            onTap: () => _showAssetDetails(context, asset),
-            onDelete: () => _deleteAsset(context, asset),
-          ),
-        )),
-      ]),
-    ),
-  );
+
+
 
   Widget _buildEmptyState(BuildContext context) => Center(
     child: Container(
-      padding: const EdgeInsets.all(40),
-      margin: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(40.r),
+      margin: EdgeInsets.all(20.r),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
             Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
-            Theme.of(context).colorScheme.secondaryContainer.withOpacity(0.3),
+            Theme.of(context)
+                .colorScheme
+                .secondaryContainer
+                .withOpacity(0.3),
           ],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(24.r),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20.r),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20.r),
             ),
-            child: Icon(Icons.pie_chart_outline_rounded, size: 48, color: Theme.of(context).colorScheme.primary),
+            child: Icon(
+              Icons.pie_chart_outline_rounded,
+              size: 48.sp,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
-          const SizedBox(height: 24),
-          Text('No Assets Yet', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
+          SizedBox(height: 24.h),
+          Text(
+            'No Assets Yet',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: 20.sp,
+            ),
+          ),
+          SizedBox(height: 12.h),
           Text(
             'Add your first investment to start tracking your portfolio',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withOpacity(0.7),
+              fontSize: 14.sp,
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 32),
+          SizedBox(height: 32.h),
           FilledButton.icon(
             onPressed: () => _showAddAssetDialog(context),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add Asset'),
+            icon: Icon(Icons.add_rounded, size: 20.sp),
+            label: Text('Add Asset', style: TextStyle(fontSize: 14.sp)),
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              padding:
+              EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16.r),
+              ),
             ),
           ),
         ],
@@ -319,17 +386,23 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Delete Asset'),
-        content: Text('Remove ${asset.name} from your portfolio?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+        title: Text('Delete Asset', style: TextStyle(fontSize: 18.sp)),
+        content: Text(
+          'Remove ${asset.name} from your portfolio?',
+          style: TextStyle(fontSize: 14.sp),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: TextStyle(fontSize: 14.sp)),
+          ),
           FilledButton(
             onPressed: () {
               context.read<PortfolioProvider>().removeAsset(asset.id);
               Navigator.pop(context);
             },
-            child: const Text('Delete'),
+            child: Text('Delete', style: TextStyle(fontSize: 14.sp)),
           ),
         ],
       ),
@@ -342,13 +415,19 @@ class _AssetDetailsSheet extends StatelessWidget {
 
   const _AssetDetailsSheet({required this.asset});
 
-  String _formatCurrency(double amount) {
-    if (amount >= 1000000) {
-      return '\$${(amount / 1000000).toStringAsFixed(amount % 1000000 == 0 ? 0 : 1)}M';
-    } else if (amount >= 1000) {
-      return '\$${(amount / 1000).toStringAsFixed(amount % 1000 == 0 ? 0 : 1)}k';
+  String _formatCurrency(BuildContext context, double amount) {
+    final cc = context.watch<CurrencyConvertorProvider>();
+    final converted = cc.convertAmount(amount, CurrencyType.usd, cc.selectedCurrency);
+
+    // For compact format (M, k)
+    if (converted >= 1000000) {
+      double value = converted / 1000000;
+      return '${cc.formatAmount(value).replaceAll(RegExp(r'\.0+$'), '')}M';
+    } else if (converted >= 1000) {
+      double value = converted / 1000;
+      return '${cc.formatAmount(value).replaceAll(RegExp(r'\.0+$'), '')}k';
     } else {
-      return '\$${amount.toStringAsFixed(2)}';
+      return cc.formatAmount(converted);
     }
   }
 
@@ -361,37 +440,50 @@ class _AssetDetailsSheet extends StatelessWidget {
       builder: (context, scrollController) => Container(
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         ),
         child: Column(
           children: [
             Container(
-              margin: const EdgeInsets.symmetric(vertical: 12),
-              width: 40,
-              height: 4,
+              margin: EdgeInsets.symmetric(vertical: 12.h),
+              width: 40.w,
+              height: 4.h,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
+                color:
+                Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(2.r),
               ),
             ),
             _buildHeader(context),
             Expanded(
               child: ListView(
                 controller: scrollController,
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(20.r),
                 children: [
-                  _buildDetailCard(context, 'Current Value', _formatCurrency(asset.totalValue),
-                      asset.totalGainLoss >= 0 ? AppTheme.primaryGreen : AppTheme.primaryRed),
-                  const SizedBox(height: 16),
-                  _buildDetailCard(context, 'Total Invested', _formatCurrency(asset.totalInvested),
+                  _buildDetailCard(
+                      context,
+                      'Current Value',
+                      _formatCurrency(context, asset.totalValue),
+                      asset.totalGainLoss >= 0
+                          ? AppTheme.primaryGreen
+                          : AppTheme.primaryRed),
+                  SizedBox(height: 16.h),
+                  _buildDetailCard(
+                      context,
+                      'Total Invested',
+                      _formatCurrency(context, asset.totalInvested),
                       Theme.of(context).colorScheme.onSurface),
-                  const SizedBox(height: 16),
-                  _buildDetailCard(context, 'Gain/Loss',
-                      '${asset.totalGainLoss >= 0 ? '+' : ''}${_formatCurrency(asset.totalGainLoss)} (${asset.totalGainLossPercent.toStringAsFixed(2)}%)',
-                      asset.totalGainLoss >= 0 ? AppTheme.primaryGreen : AppTheme.primaryRed),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 16.h),
+                  _buildDetailCard(
+                      context,
+                      'Gain/Loss',
+                      '${asset.totalGainLoss >= 0 ? '+' : ''}${_formatCurrency(context, asset.totalGainLoss)} (${asset.totalGainLossPercent.toStringAsFixed(2)}%)',
+                      asset.totalGainLoss >= 0
+                          ? AppTheme.primaryGreen
+                          : AppTheme.primaryRed),
+                  SizedBox(height: 24.h),
                   _buildHoldingsCard(context),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24.h),
                   _buildActionButtons(context),
                 ],
               ),
@@ -403,11 +495,11 @@ class _AssetDetailsSheet extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(20),
+    padding: EdgeInsets.all(20.r),
     child: Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16.r),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -415,19 +507,35 @@ class _AssetDetailsSheet extends StatelessWidget {
                 Theme.of(context).colorScheme.secondaryContainer,
               ],
             ),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(16.r),
           ),
-          child: Text(asset.type.icon, style: const TextStyle(fontSize: 28)),
+          child: Text(
+            asset.type.icon,
+            style: TextStyle(fontSize: 28.sp),
+          ),
         ),
-        const SizedBox(width: 16),
+        SizedBox(width: 16.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(asset.symbol, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-              Text(asset.name, style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-              )),
+              Text(
+                asset.symbol,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20.sp,
+                ),
+              ),
+              Text(
+                asset.name,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withOpacity(0.7),
+                  fontSize: 14.sp,
+                ),
+              ),
             ],
           ),
         ),
@@ -436,21 +544,29 @@ class _AssetDetailsSheet extends StatelessWidget {
   );
 
   Widget _buildHoldingsCard(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: EdgeInsets.all(20.r),
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
+      color:
+      Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+      borderRadius: BorderRadius.circular(16.r),
+      border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Holdings', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 16),
+        Text(
+          'Holdings',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: 16.sp,
+          ),
+        ),
+        SizedBox(height: 16.h),
         ...([
           ('Quantity', '${asset.quantity}'),
-          ('Buy Price', _formatCurrency(asset.buyPrice)),
-          ('Current Price', _formatCurrency(asset.currentPrice)),
+          ('Buy Price', _formatCurrency(context, asset.buyPrice)),
+          ('Current Price', _formatCurrency(context, asset.currentPrice)),
           ('Purchase Date', _formatDate(asset.purchaseDate)),
         ].map((item) => _buildInfoRow(context, item.$1, item.$2))),
       ],
@@ -463,70 +579,106 @@ class _AssetDetailsSheet extends StatelessWidget {
         child: FilledButton.icon(
           onPressed: () {
             Navigator.pop(context);
-            showDialog(context: context, builder: (_) => SellAssetDialog(asset: asset));
+            showDialog(
+                context: context,
+                builder: (_) => SellAssetDialog(asset: asset));
           },
-          icon: const Icon(Icons.trending_down_rounded),
-          label: const Text('Sell'),
+          icon: Icon(Icons.trending_down_rounded, size: 18.sp),
+          label: Text('Sell', style: TextStyle(fontSize: 14.sp)),
           style: FilledButton.styleFrom(
             backgroundColor: Colors.red,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: EdgeInsets.symmetric(vertical: 16.h),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
           ),
         ),
       ),
-      const SizedBox(width: 16),
+      SizedBox(width: 16.w),
       Expanded(
         child: OutlinedButton.icon(
           onPressed: () {
             Navigator.pop(context);
-            showDialog(context: context, builder: (_) => const AddAssetDialog());
+            showDialog(
+                context: context, builder: (_) => const AddAssetDialog());
           },
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Buy More'),
+          icon: Icon(Icons.add_rounded, size: 18.sp),
+          label: Text('Buy More', style: TextStyle(fontSize: 14.sp)),
           style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: EdgeInsets.symmetric(vertical: 16.h),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12.r),
+            ),
           ),
         ),
       ),
     ],
   );
 
-  Widget _buildDetailCard(BuildContext context, String title, String value, Color color) => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-        )),
-        const SizedBox(height: 8),
-        Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-        )),
-      ],
-    ),
-  );
+  Widget _buildDetailCard(
+      BuildContext context, String title, String value, Color color) =>
+      Container(
+        padding: EdgeInsets.all(20.r),
+        decoration: BoxDecoration(
+          color:
+          Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(
+              color: Theme.of(context).colorScheme.outline.withOpacity(0.1)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withOpacity(0.7),
+                fontSize: 13.sp,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+                fontSize: 18.sp,
+              ),
+            ),
+          ],
+        ),
+      );
 
-  Widget _buildInfoRow(BuildContext context, String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-        )),
-        Text(value, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-      ],
-    ),
-  );
+  Widget _buildInfoRow(BuildContext context, String label, String value) =>
+      Padding(
+        padding: EdgeInsets.symmetric(vertical: 6.h),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withOpacity(0.7),
+                fontSize: 13.sp,
+              ),
+            ),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.sp,
+              ),
+            ),
+          ],
+        ),
+      );
 
   String _formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
 }

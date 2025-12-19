@@ -79,7 +79,7 @@ dependencies:
 
   razorpay_flutter: ^1.4.0
 
-  workmanager: ^0.8.0
+
   awesome_notifications: ^0.10.1
   flutter_local_notifications: ^17.2.2
   timezone: ^0.9.4
@@ -89,6 +89,7 @@ dependencies:
   firebase_storage: ^12.3.1
   flutter_image_compress: ^2.3.0
   flutter_webrtc: ^1.2.0
+  flutter_screenutil: ^5.9.3
 
 
 # For information on the generic Dart part of this file, see the

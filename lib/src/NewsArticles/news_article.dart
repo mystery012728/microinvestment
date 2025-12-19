@@ -25,7 +25,21 @@ class NewsArticle {
       url: json['url'] ?? '',
       imageUrl: json['urlToImage'] ?? '',
       source: json['source']?['name'] ?? 'Unknown',
-      publishedAt: DateTime.parse(json['publishedAt'] ?? DateTime.now().toIso8601String()),
+      publishedAt: DateTime.parse(
+        json['publishedAt'] ?? DateTime.now().toIso8601String(),
+      ),
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'url': url,
+      'urlToImage': imageUrl,
+      'source': {'name': source},
+      'publishedAt': publishedAt.toIso8601String(),
+    };
   }
 }

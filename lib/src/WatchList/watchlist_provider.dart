@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:workmanager/workmanager.dart';
-
 
 import '../../services/real_time_api_service.dart';
 import 'watchlist_item.dart';
-
 
 class WatchlistProvider with ChangeNotifier {
   List<WatchlistItem> _items = [];
@@ -48,7 +45,7 @@ class WatchlistProvider with ChangeNotifier {
           currentPrice: (data['currentPrice'] as num? ?? 0).toDouble(),
           priceChange: (data['priceChange'] as num? ?? 0).toDouble(),
           priceChangePercent:
-              (data['priceChangePercent'] as num? ?? 0).toDouble(),
+          (data['priceChangePercent'] as num? ?? 0).toDouble(),
           alertPrice: (data['alertPrice'] as num? ?? 0).toDouble(),
           alertEnabled: data['alertEnabled'] ?? false,
           market: data['market'] ?? 'US',
@@ -65,12 +62,12 @@ class WatchlistProvider with ChangeNotifier {
   }
 
   Future<void> addToWatchlist(
-    String symbol,
-    String name,
-    String type,
-    double currentPrice,
-    String market,
-  ) async {
+      String symbol,
+      String name,
+      String type,
+      double currentPrice,
+      String market,
+      ) async {
     if (_userUid == null) return;
 
     try {
@@ -120,7 +117,6 @@ class WatchlistProvider with ChangeNotifier {
           .delete();
 
       await loadWatchlist();
-      await _manageAlertTask(); // Check if need to stop task
     } catch (e) {
       print('Error removing from watchlist: $e');
       throw e;
@@ -153,38 +149,9 @@ class WatchlistProvider with ChangeNotifier {
         );
         notifyListeners();
       }
-
-      // Manage WorkManager task
-      await _manageAlertTask();
     } catch (e) {
       print('Error setting price alert: $e');
       throw e;
-    }
-  }
-
-  // Simple method to start/stop price alert task
-  Future<void> _manageAlertTask() async {
-    try {
-      bool hasActiveAlerts = _items.any((item) => item.alertEnabled);
-
-      if (hasActiveAlerts) {
-        // Start price alert task (15 minutes)
-        await Workmanager().registerPeriodicTask(
-          'priceAlertTask',
-          'priceAlertTask',
-          frequency: const Duration(minutes: 15),
-          constraints: Constraints(
-            networkType: NetworkType.connected,
-          ),
-        );
-        print('Price alert task started');
-      } else {
-        // Stop price alert task
-        await Workmanager().cancelByUniqueName('priceAlertTask');
-        print('Price alert task stopped');
-      }
-    } catch (e) {
-      print('Error managing alert task: $e');
     }
   }
 
@@ -206,7 +173,7 @@ class WatchlistProvider with ChangeNotifier {
           final oldPrice = _items[i].currentPrice;
           final priceChange = newPrice - oldPrice;
           final priceChangePercent =
-              oldPrice > 0 ? (priceChange / oldPrice) * 100 : 0.0;
+          oldPrice > 0 ? (priceChange / oldPrice) * 100 : 0.0;
 
           _items[i] = _items[i].copyWith(
             currentPrice: newPrice,
